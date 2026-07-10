@@ -1,0 +1,127 @@
+-- 1. Khởi tạo và sử dụng Cơ sở dữ liệu
+CREATE DATABASE IF NOT EXISTS electronics_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE electronics_db;
+
+-- 2. Bảng Danh mục (CATEGORY)
+CREATE TABLE CATEGORY (
+    MaDanhMuc INT AUTO_INCREMENT PRIMARY KEY,
+    TenDanhMuc VARCHAR(255) NOT NULL,
+    MoTaDanhMuc TEXT
+);
+
+-- 3. Bảng Sản phẩm (PRODUCT)
+CREATE TABLE PRODUCT (
+    MaSanPham INT AUTO_INCREMENT PRIMARY KEY,
+    TenSanPham VARCHAR(255) NOT NULL,
+    ThuongHieu VARCHAR(100),
+    MoTaChiTiet TEXT,
+    MaDanhMuc INT,
+    FOREIGN KEY (MaDanhMuc) REFERENCES CATEGORY(MaDanhMuc) ON DELETE SET NULL
+);
+
+-- 4. Bảng Biến thể Sản phẩm (PRODUCT_VARIANT)
+CREATE TABLE PRODUCT_VARIANT (
+    MaBienThe INT AUTO_INCREMENT PRIMARY KEY,
+    MaSanPham INT NOT NULL,
+    MauSac VARCHAR(50),
+    DungLuong VARCHAR(50),
+    GiaBan DECIMAL(15, 2) NOT NULL,
+    FOREIGN KEY (MaSanPham) REFERENCES PRODUCT(MaSanPham) ON DELETE CASCADE
+);
+
+-- 5. Bảng Tài khoản (ACCOUNT)
+CREATE TABLE ACCOUNT (
+    MaTaiKhoan INT AUTO_INCREMENT PRIMARY KEY,
+    TenDangNhap VARCHAR(100) NOT NULL UNIQUE,
+    MatKhau VARCHAR(255) NOT NULL,
+    HoTen VARCHAR(150) NOT NULL,
+    Email VARCHAR(150) UNIQUE,
+    SoDienThoai VARCHAR(15),
+    DiaChi TEXT,
+    LoaiTaiKhoan VARCHAR(50) DEFAULT 'USER'
+);
+
+-- 6. Bảng Chương trình Khuyến mãi (PROMOTION)
+CREATE TABLE PROMOTION (
+    MaKhuyenMai INT AUTO_INCREMENT PRIMARY KEY,
+    TenChuongTrinh VARCHAR(255) NOT NULL,
+    MaGiamGia VARCHAR(50) UNIQUE NOT NULL,
+    PhanTramGiam FLOAT NOT NULL CHECK (PhanTramGiam >= 0 AND PhanTramGiam <= 100),
+    NgayKetThuc DATE NOT NULL
+);
+
+-- 7. Bảng Đơn hàng (ORDER)
+CREATE TABLE `ORDER` (
+    MaDonHang INT AUTO_INCREMENT PRIMARY KEY,
+    MaTaiKhoan INT NOT NULL,
+    MaKhuyenMai INT,
+    NgayDatHang DATETIME DEFAULT CURRENT_TIMESTAMP,
+    TongTien DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    TrangThaiDonHang VARCHAR(100) DEFAULT 'PENDING',
+    DiaChiGiaoHang TEXT NOT NULL,
+    FOREIGN KEY (MaTaiKhoan) REFERENCES ACCOUNT(MaTaiKhoan) ON DELETE RESTRICT,
+    FOREIGN KEY (MaKhuyenMai) REFERENCES PROMOTION(MaKhuyenMai) ON DELETE SET NULL
+);
+
+-- 8. Bảng Chi tiết Đơn hàng (ORDER_DETAIL)
+CREATE TABLE ORDER_DETAIL (
+    MaChiTietDonHang INT AUTO_INCREMENT PRIMARY KEY,
+    MaDonHang INT NOT NULL,
+    MaBienThe INT NOT NULL,
+    SoLuong INT NOT NULL CHECK (SoLuong > 0),
+    GiaTaiThoiDiemMua DECIMAL(15, 2) NOT NULL,
+    FOREIGN KEY (MaDonHang) REFERENCES `ORDER`(MaDonHang) ON DELETE CASCADE,
+    FOREIGN KEY (MaBienThe) REFERENCES PRODUCT_VARIANT(MaBienThe) ON DELETE RESTRICT
+);
+
+-- 9. Bảng Giỏ hàng (CART)
+CREATE TABLE CART (
+    MaGioHang INT AUTO_INCREMENT PRIMARY KEY,
+    MaTaiKhoan INT NOT NULL UNIQUE,
+    NgayTao DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (MaTaiKhoan) REFERENCES ACCOUNT(MaTaiKhoan) ON DELETE CASCADE
+);
+
+-- 10. Bảng Chi tiết Giỏ hàng (CART_ITEM)
+CREATE TABLE CART_ITEM (
+    MaChiTietGioHang INT AUTO_INCREMENT PRIMARY KEY,
+    MaGioHang INT NOT NULL,
+    MaBienThe INT NOT NULL,
+    SoLuongMua INT NOT NULL DEFAULT 1 CHECK (SoLuongMua > 0),
+    FOREIGN KEY (MaGioHang) REFERENCES CART(MaGioHang) ON DELETE CASCADE,
+    FOREIGN KEY (MaBienThe) REFERENCES PRODUCT_VARIANT(MaBienThe) ON DELETE CASCADE
+);
+
+-- 11. Bảng Đánh giá (REVIEW)
+CREATE TABLE REVIEW (
+    MaDanhGia INT AUTO_INCREMENT PRIMARY KEY,
+    MaTaiKhoan INT NOT NULL,
+    MaSanPham INT NOT NULL,
+    SoSao INT NOT NULL CHECK (SoSao >= 1 AND SoSao <= 5),
+    BinhLuan TEXT,
+    NgayDanhGia DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (MaTaiKhoan) REFERENCES ACCOUNT(MaTaiKhoan) ON DELETE CASCADE,
+    FOREIGN KEY (MaSanPham) REFERENCES PRODUCT(MaSanPham) ON DELETE CASCADE
+);
+
+-- 12. Bảng Kho hàng (INVENTORY)
+CREATE TABLE INVENTORY (
+    MaKho INT AUTO_INCREMENT PRIMARY KEY,
+    MaBienThe INT NOT NULL UNIQUE,
+    SoLuongTon INT NOT NULL DEFAULT 0 CHECK (SoLuongTon >= 0),
+    ViTriTrongKho VARCHAR(255),
+    FOREIGN KEY (MaBienThe) REFERENCES PRODUCT_VARIANT(MaBienThe) ON DELETE CASCADE
+);
+USE electronics_db; -- Thay 'ten_database_cua_ban' bằng tên DB thực tế của bạn
+
+-- 1. Thêm ảnh đại diện chung cho Sản phẩm
+ALTER TABLE PRODUCT ADD COLUMN HinhAnhDaiDien VARCHAR(255);
+
+-- 2. Thêm ảnh riêng cho từng Biến thể sản phẩm
+ALTER TABLE PRODUCT_VARIANT ADD COLUMN HinhAnhBienThe VARCHAR(255);
+
+-- 3. Thêm ảnh đại diện cho Tài khoản người dùng
+ALTER TABLE ACCOUNT ADD COLUMN Avatar VARCHAR(255) DEFAULT 'default-avatar.png';
+
+
+
