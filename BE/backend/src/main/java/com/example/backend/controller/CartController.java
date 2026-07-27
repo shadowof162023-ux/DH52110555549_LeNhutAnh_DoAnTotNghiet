@@ -16,7 +16,7 @@ public class CartController {
     @Autowired
     private CartService cartService;
 
-    // 1. API Lấy toàn bộ sản phẩm trong giỏ của một User cụ thể
+    // 1. API Lấy toàn bộ sản phẩm trong giỏ của một User cụ thể (Dành cho khách có tài khoản)
     @GetMapping("/user/{maTaiKhoan}")
     public ResponseEntity<?> getCart(@PathVariable Integer maTaiKhoan) {
         try {
@@ -27,7 +27,7 @@ public class CartController {
         }
     }
 
-    // 2. API Thêm món hàng vào giỏ hàng
+    // 2. API Thêm món hàng vào giỏ hàng (Dành cho khách có tài khoản lưu Database)
     @PostMapping("/add")
     public ResponseEntity<String> addToCart(@RequestBody Map<String, Object> request) {
         try {

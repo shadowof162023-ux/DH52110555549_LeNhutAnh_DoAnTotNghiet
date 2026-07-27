@@ -4,22 +4,24 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "CATEGORY") // Tên bảng phải trùng khớp hoàn toàn với MySQL
+@Table(name = "CATEGORY")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class Category {
 
-    // Kiểm tra kỹ các đoạn trong ngoặc @Column(name = "...") xem có giống hệt SQL không:
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "MaDanhMuc") // Viết hoa chữ M, D
+    @Column(name = "MaDanhMuc")
     private Integer maDanhMuc;
 
-    @Column(name = "TenDanhMuc", nullable = false, length = 255) // Viết hoa chữ T, D
+    @Column(name = "TenDanhMuc", nullable = false, length = 255)
     private String tenDanhMuc;
 
-    @Column(name = "MoTaDanhMuc", columnDefinition = "TEXT") // Viết hoa chữ M, T, D
+    @Column(name = "MoTaDanhMuc", columnDefinition = "TEXT")
     private String moTaDanhMuc;
+
+    // THAY ĐỔI Ở ĐÂY: Lưu tên file ảnh thay vì đường dẫn
+    @Column(name = "HinhAnh", length = 255)
+    private String hinhAnh;
 }

@@ -3,6 +3,7 @@ package com.example.backend.service;
 import com.example.backend.entity.Product; // Đã sửa thành .entity
 import com.example.backend.repository.ProductRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import java.util.List;
 
@@ -32,5 +33,15 @@ public class ProductService {
 
     public List<Product> getProductsByCategory(Integer categoryId) {
         return productRepository.findByCategoryMaDanhMuc(categoryId);
+    }
+
+    // Tìm kiếm sản phẩm theo tên
+    public List<Product> searchProducts(String keyword) {
+        return productRepository.findByTenSanPhamContainingIgnoreCase(keyword);
+    }
+
+    // Gợi ý nhanh sản phẩm theo từ khóa
+    public List<Product> getSuggestions(String keyword, org.springframework.data.domain.Pageable pageable) {
+        return productRepository.findTopSuggestions(keyword, pageable);
     }
 }

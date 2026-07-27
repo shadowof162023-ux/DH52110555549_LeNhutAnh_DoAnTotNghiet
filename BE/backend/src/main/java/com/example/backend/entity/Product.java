@@ -1,7 +1,10 @@
 package com.example.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.Data;
+import java.util.List; // Nhớ import List
 
 @Entity
 @Table(name = "PRODUCT")
@@ -22,11 +25,16 @@ public class Product {
     @Column(name = "MoTaChiTiet", columnDefinition = "TEXT")
     private String moTaChiTiet;
 
-    @Column(name = "HinhAnhDaiDien", length = 255)
+    @Column(name = "hinh_anh_dai_dien", columnDefinition = "LONGTEXT")
     private String hinhAnhDaiDien;
 
     // Liên kết nhiều sản phẩm thuộc về một danh mục (ManyToOne)
     @ManyToOne
     @JoinColumn(name = "MaDanhMuc", nullable = false)
     private Category category;
+
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonIgnoreProperties({"product", "hibernateLazyInitializer", "handler"})
+    @JsonIgnore
+    private List<ProductVariant> variants;
 }

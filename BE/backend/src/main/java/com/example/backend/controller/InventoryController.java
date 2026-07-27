@@ -15,20 +15,26 @@ public class InventoryController {
     @Autowired
     private InventoryRepository inventoryRepository;
 
-    // 1. API tăng/giảm hoặc cập nhật số lượng tồn kho thủ công (Dành cho Admin nhập hàng)
+
     @PutMapping("/update-stock")
     public ResponseEntity<?> updateStock(@RequestBody Map<String, Object> request) {
         try {
-            Integer maBienThe = (Integer) request.get("maBienThe");
-            Integer soLuongTonMoi = (Integer) request.get("soLuongTon");
+            // Chuyển đổi an toàn sang Integer dù dữ liệu là Integer hay Long
+            Integer maBienThe = request.get("maBienThe") != null ? ((Number) request.get("maBienThe")).intValue() : null;
+            Integer soLuongTonMoi = request.get("soLuongTon") != null ? ((Number) request.get("soLuongTon")).intValue() : null;
+
+            if (maBienThe == null || soLuongTonMoi == null) {
+                return ResponseEntity.badRequest().body("Thiếu thông tin mã biến thể hoặc số lượng tồn!");
+            }
 
             Inventory inventory = inventoryRepository.findByMaBienThe(maBienThe)
-                    .orElse(new Inventory()); // Nếu chưa có bản ghi kho thì tạo mới luôn
+                    .orElse(new Inventory());
 
             inventory.setMaBienThe(maBienThe);
             inventory.setSoLuongTon(soLuongTonMoi);
-            if(request.containsKey("viTriTrongKho")) {
-                inventory.setViTriTrongKho((String) request.get("viTriTrongKho"));
+
+            if (request.containsKey("viTriTrongKho") && request.get("viTriTrongKho") != null) {
+                inventory.setViTriTrongKho(request.get("viTriTrongKho").toString());
             }
 
             inventoryRepository.save(inventory);

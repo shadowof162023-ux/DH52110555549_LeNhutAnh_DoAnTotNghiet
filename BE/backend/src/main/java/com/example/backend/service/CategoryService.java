@@ -40,4 +40,9 @@ public class CategoryService {
     public void deleteCategory(Integer id) {
         categoryRepository.deleteById(id);
     }
+    public Category getCategoryById(Integer id) {
+        // .orElse(null) hoặc ném ra một Exception tùy theo yêu cầu của bạn
+        return categoryRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy danh mục với ID: " + id));
+    }
 }

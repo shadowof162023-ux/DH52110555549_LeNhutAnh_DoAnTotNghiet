@@ -3,6 +3,7 @@ package com.example.backend.controller;
 import com.example.backend.entity.Product;
 import com.example.backend.service.ProductService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,7 +25,11 @@ public class ProductController {
     // 2. Lấy chi tiết 1 sản phẩm theo ID
     @GetMapping("/{id}")
     public ResponseEntity<Product> getProductById(@PathVariable Integer id) {
-        return ResponseEntity.ok(productService.getProductById(id));
+        Product product = productService.getProductById(id);
+        if (product != null) {
+            return ResponseEntity.ok(product);
+        }
+        return ResponseEntity.notFound().build();
     }
 
     // 3. Lấy danh sách sản phẩm dựa theo mã danh mục (Category)
@@ -33,30 +38,52 @@ public class ProductController {
         return productService.getProductsByCategory(categoryId);
     }
 
-    // 4. Thêm mới một sản phẩm
+    // 4. Tìm kiếm sản phẩm theo tên (Dành cho trang kết quả tìm kiếm)
+    @GetMapping("/search")
+    public ResponseEntity<List<Product>> searchProducts(@RequestParam("keyword") String keyword) {
+        List<Product> products = productService.searchProducts(keyword);
+        return ResponseEntity.ok(products);
+    }
+
+    // 5. Gợi ý nhanh sản phẩm theo từ khóa (Trả về tối đa 5 kết quả cho ô input)
+    @GetMapping("/suggestions")
+    public ResponseEntity<List<Product>> getSuggestions(@RequestParam("keyword") String keyword) {
+        List<Product> suggestions = productService.getSuggestions(keyword, PageRequest.of(0, 5));
+        return ResponseEntity.ok(suggestions);
+    }
+
+    // 6. Thêm mới một sản phẩm
     @PostMapping
     public Product createProduct(@RequestBody Product product) {
         return productService.saveProduct(product);
     }
 
-    // 5. Cập nhật thông tin sản phẩm
+    // 7. Cập nhật thông tin sản phẩm
     @PutMapping("/{id}")
     public ResponseEntity<Product> updateProduct(@PathVariable Integer id, @RequestBody Product productDetails) {
         Product product = productService.getProductById(id);
+        if (product == null) {
+            return ResponseEntity.notFound().build();
+        }
 
         product.setTenSanPham(productDetails.getTenSanPham());
         product.setThuongHieu(productDetails.getThuongHieu());
         product.setMoTaChiTiet(productDetails.getMoTaChiTiet());
         product.setHinhAnhDaiDien(productDetails.getHinhAnhDaiDien());
-        product.setCategory(productDetails.getCategory()); // Liên kết với Category mới nếu có thay đổi
+        product.setCategory(productDetails.getCategory());
 
-        return ResponseEntity.ok(productService.saveProduct(product));
+        Product updatedProduct = productService.saveProduct(product);
+        return ResponseEntity.ok(updatedProduct);
     }
 
-    // 6. Xóa sản phẩm theo ID
+    // 8. Xóa sản phẩm theo ID
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteProduct(@PathVariable Integer id) {
-        productService.deleteProduct(id);
-        return ResponseEntity.ok("Xóa sản phẩm thành công!");
+        try {
+            productService.deleteProduct(id);
+            return ResponseEntity.ok("Xóa sản phẩm thành công!");
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body("Không thể xóa sản phẩm do vướng dữ liệu liên quan!");
+        }
     }
 }
