@@ -1,189 +1,193 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import productApi from "../../services/productApi";
-import productVariantApi from "../../services/productVariantApi";
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { addToCartApi } from '../../services/cartApi';
 
 export default function ProductDetail() {
-  const { id } = useParams();
-  
-  const [product, setProduct] = useState(null);
-  const [variants, setVariants] = useState([]);
-  
-  const [selectedColor, setSelectedColor] = useState("");
-  const [selectedStorage, setSelectedStorage] = useState("");
-  
-  const [currentVariant, setCurrentVariant] = useState(null);
-  const [activeImage, setActiveImage] = useState("");
+    const { id } = useParams();
+    const navigate = useNavigate();
 
-  // Hàm hỗ trợ lấy giá trị Màu sắc hoặc Dung lượng từ mảng attributes của biến thể
-  const getAttrValue = (variant, attrName) => {
-    if (!variant || !variant.attributes) return "";
-    const found = variant.attributes.find(
-      (attr) => attr.tenThuocTinh?.toLowerCase() === attrName.toLowerCase()
-    );
-    return found ? found.giaTri : "";
-  };
+    const [product, setProduct] = useState(null);
+    const [variants, setVariants] = useState([]);
+    const [selectedAttributes, setSelectedAttributes] = useState({});
+    const [selectedVariant, setSelectedVariant] = useState(null);
+    const [quantity, setQuantity] = useState(1);
+    const [loading, setLoading] = useState(true);
 
-  // 1. Gọi API lấy thông tin sản phẩm và danh sách biến thể
-  useEffect(() => {
-    const fetchProductData = async () => {
-      try {
-        const prodRes = await productApi.getProductById(id);
-        setProduct(prodRes);
+    const maTaiKhoan = 1; // ID tài khoản đang đăng nhập
 
-        const varRes = await productVariantApi.getVariantsByProductId(id);
-        const variantList = Array.isArray(varRes) ? varRes : (varRes?.data || []);
-        setVariants(variantList);
+    useEffect(() => {
+        const fetchProductData = async () => {
+            try {
+                setLoading(true);
+                const productId = id || 5; 
+                
+                // 1. Lấy thông tin sản phẩm
+                const productRes = await axios.get(`http://localhost:8080/api/products/${productId}`);
+                const productData = productRes.data?.data || productRes.data;
+                setProduct(productData);
 
-        if (variantList.length > 0) {
-          const firstVariant = variantList[0];
-          
-          const color = getAttrValue(firstVariant, "Màu sắc");
-          const storage = getAttrValue(firstVariant, "Dung lượng");
+                // 2. Lấy danh sách biến thể
+                const variantsRes = await axios.get(`http://localhost:8080/api/product-variants/product/${productId}`);
+                const variantsData = variantsRes.data?.data || variantsRes.data;
+                const listVariants = Array.isArray(variantsData) ? variantsData : [];
+                setVariants(listVariants);
 
-          setSelectedColor(color);
-          setSelectedStorage(storage);
-          setCurrentVariant(firstVariant);
-          
-          setActiveImage(
-            firstVariant.hinhAnh || 
-            prodRes?.hinhAnhDaiDien || 
-            prodRes?.hinhAnh || 
-            "https://via.placeholder.com/400"
-          );
+                // Mặc định chọn biến thể đầu tiên
+                if (listVariants.length > 0) {
+                    const firstVariant = listVariants[0];
+                    setSelectedVariant(firstVariant);
+                    
+                    // Chuyển mảng attributes thành object dạng { "Màu sắc": "Đen", "Dung lượng": "256GB" }
+                    const initialAttrs = {};
+                    if (Array.isArray(firstVariant.attributes)) {
+                        firstVariant.attributes.forEach(attr => {
+                            initialAttrs[attr.tenThuocTinh] = attr.giaTri;
+                        });
+                    }
+                    setSelectedAttributes(initialAttrs);
+                }
+            } catch (error) {
+                console.error("Lỗi khi tải chi tiết sản phẩm:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchProductData();
+    }, [id]);
+
+    // Xử lý khi người dùng chọn một giá trị thuộc tính (ví dụ: click vào nút "Đen" hoặc "256GB")
+    const handleSelectAttribute = (attrName, value) => {
+        const newAttributes = { ...selectedAttributes, [attrName]: value };
+        setSelectedAttributes(newAttributes);
+
+        // Tìm biến thể khớp hoàn toàn với tổ hợp thuộc tính mới chọn
+        const matchedVariant = variants.find(v => {
+            if (!Array.isArray(v.attributes)) return false;
+            // Kiểm tra xem tất cả các thuộc tính đang chọn có khớp với biến thể này không
+            return Object.keys(newAttributes).every(key => {
+                const foundAttr = v.attributes.find(a => a.tenThuocTinh === key);
+                return foundAttr && foundAttr.giaTri === newAttributes[key];
+            });
+        });
+
+        if (matchedVariant) {
+            setSelectedVariant(matchedVariant);
         }
-      } catch (error) {
-        console.error("Lỗi khi tải chi tiết sản phẩm:", error);
-      }
     };
 
-    fetchProductData();
-  }, [id]);
-
-  // 2. Lắng nghe khi người dùng bấm chọn lại Màu sắc hoặc Dung lượng
-  useEffect(() => {
-    if (variants.length > 0) {
-      const found = variants.find((v) => {
-        const vColor = getAttrValue(v, "Màu sắc");
-        const vStorage = getAttrValue(v, "Dung lượng");
-        return vColor === selectedColor && vStorage === selectedStorage;
-      });
-
-      if (found) {
-        setCurrentVariant(found);
-        if (found.hinhAnh) {
-          setActiveImage(found.hinhAnh);
+    const handleAddToCart = async () => {
+        if (!selectedVariant) {
+            alert("Vui lòng chọn đầy đủ phân loại biến thể!");
+            return;
         }
-      }
-    }
-  }, [selectedColor, selectedStorage, variants]);
+        try {
+            await addToCartApi(maTaiKhoan, selectedVariant.maBienThe, quantity);
+            alert("Thêm vào giỏ hàng thành công!");
+            navigate('/cart');
+        } catch (error) {
+            alert("Lỗi khi thêm vào giỏ hàng: " + (error.response?.data || error.message));
+        }
+    };
 
-  // ĐÃ SỬA: Chuyển Set thành Array trước khi filter để tránh lỗi Set.filter is not a function
-  const uniqueColors = Array.from(new Set(variants.map((v) => getAttrValue(v, "Màu sắc")))).filter(Boolean);
-  const uniqueStorages = Array.from(new Set(variants.map((v) => getAttrValue(v, "Dung lượng")))).filter(Boolean);
+    if (loading) return <div className="text-center py-20 text-slate-500 font-medium">Đang tải thông tin sản phẩm...</div>;
+    if (!product) return <div className="text-center py-20 text-slate-500 font-medium">Không tìm thấy sản phẩm.</div>;
 
-  if (!product) {
-    return <div className="text-center py-20 text-slate-500">Đang tải thông tin sản phẩm...</div>;
-  }
+    const currentPrice = selectedVariant?.giaBan || product?.giaBan || 0;
+    const currentImage = selectedVariant?.hinhAnh || product?.hinhAnhDaiDien;
 
-  return (
-    <div className="max-w-7xl mx-auto p-6 bg-white rounded-2xl shadow-sm mt-6 grid grid-cols-1 md:grid-cols-12 gap-8">
-      
-      {/* ================= CỘT TRÁI: HÌNH ẢNH ================= */}
-      <div className="md:col-span-7 flex flex-col gap-4">
-        <div className="border border-slate-200 rounded-2xl p-4 flex items-center justify-center bg-slate-50 h-[450px]">
-          <img
-            src={activeImage}
-            alt={product.tenSanPham}
-            className="max-h-full max-w-full object-contain transition-all duration-300"
-          />
-        </div>
-      </div>
+    // Gom nhóm tất cả các giá trị thuộc tính từ danh sách variants để render nút bấm
+    const attributeGroups = variants.reduce((acc, v) => {
+        if (Array.isArray(v.attributes)) {
+            v.attributes.forEach(attr => {
+                if (!acc[attr.tenThuocTinh]) {
+                    acc[attr.tenThuocTinh] = new Set();
+                }
+                acc[attr.tenThuocTinh].add(attr.giaTri);
+            });
+        }
+        return acc;
+    }, {});
 
-      {/* ================= CỘT PHẢI: THÔNG TIN & BIẾN THỂ ================= */}
-      <div className="md:col-span-5 flex flex-col justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 mb-2">{product.tenSanPham}</h1>
-          
-          <div className="flex items-center gap-4 text-sm text-slate-500 mb-4">
-            <span>Mã sản phẩm: {product.maSanPham}</span>
-            <span className="text-amber-500 font-medium">★ 5.0 (Đánh giá)</span>
-          </div>
+    return (
+        <div className="max-w-4xl mx-auto p-6 bg-white rounded-3xl shadow-sm mt-8 border border-slate-100">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                
+                {/* Khu vực hiển thị hình ảnh an toàn */}
+                <div className="w-full h-80 bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden flex items-center justify-center">
+                    {currentImage ? (
+                        <img src={currentImage} alt={product.tenSanPham} className="w-full h-full object-cover" />
+                    ) : (
+                        <div className="flex flex-col items-center justify-center text-slate-400">
+                            <span className="text-sm font-medium">Chưa có hình ảnh</span>
+                        </div>
+                    )}
+                </div>
 
-          <div className="bg-slate-50 p-4 rounded-xl mb-6 border border-slate-100">
-            <div className="text-3xl font-extrabold text-red-600">
-              {currentVariant?.giaBan 
-                ? Number(currentVariant.giaBan).toLocaleString("vi-VN") + " đ" 
-                : "Liên hệ"}
+                {/* Khu vực thông tin & tùy chọn */}
+                <div className="space-y-4">
+                    <div>
+                        <h1 className="text-2xl font-extrabold text-slate-900">{product.tenSanPham}</h1>
+                        <p className="text-xs text-slate-500 mt-1">Mã sản phẩm: <span className="font-semibold text-slate-700">{product.maSanPham || id}</span></p>
+                    </div>
+
+                    <div className="text-3xl font-extrabold text-red-600 bg-red-50 p-4 rounded-2xl border border-red-100">
+                        {Number(currentPrice).toLocaleString("vi-VN")} đ
+                    </div>
+
+                    {/* Render các nhóm thuộc tính (Màu sắc, Dung lượng,...) */}
+                    {Object.entries(attributeGroups).map(([attrName, valuesSet]) => {
+                        const values = Array.from(valuesSet);
+                        return (
+                            <div key={attrName}>
+                                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                                    {attrName}: <span className="text-red-600">{selectedAttributes[attrName]}</span>
+                                </label>
+                                <div className="flex flex-wrap gap-2">
+                                    {values.map((val) => {
+                                        const isSelected = selectedAttributes[attrName] === val;
+                                        return (
+                                            <button
+                                                key={val}
+                                                onClick={() => handleSelectAttribute(attrName, val)}
+                                                className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-all ${
+                                                    isSelected 
+                                                        ? 'border-red-600 bg-red-50 text-red-600 shadow-sm' 
+                                                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                                                }`}
+                                            >
+                                                {val}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        );
+                    })}
+
+                    {/* Chọn số lượng */}
+                    <div>
+                        <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Số lượng:</label>
+                        <div className="inline-flex items-center border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+                            <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="px-4 py-2 bg-white hover:bg-slate-200 font-bold">-</button>
+                            <span className="px-6 py-2 font-bold text-slate-800 text-sm">{quantity}</span>
+                            <button onClick={() => setQuantity(quantity + 1)} className="px-4 py-2 bg-white hover:bg-slate-200 font-bold">+</button>
+                        </div>
+                    </div>
+
+                    {/* Nút hành động */}
+                    <div className="pt-2">
+                        <button 
+                            onClick={handleAddToCart}
+                            className="w-full py-3.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-2xl shadow-lg shadow-red-600/20 transition-all text-center block"
+                        >
+                            THÊM VÀO GIỎ HÀNG
+                        </button>
+                    </div>
+                </div>
+
             </div>
-          </div>
-
-          {/* DANH SÁCH NÚT DUNG LƯỢNG */}
-          {uniqueStorages.length > 0 && (
-            <div className="mb-5">
-              <label className="block text-sm font-semibold text-slate-700 mb-2">Dung lượng:</label>
-              <div className="flex flex-wrap gap-2.5">
-                {uniqueStorages.map((storage) => (
-                  <button
-                    key={storage}
-                    onClick={() => setSelectedStorage(storage)}
-                    className={`px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all ${
-                      selectedStorage === storage
-                        ? "border-red-600 bg-red-50 text-red-600 shadow-sm"
-                        : "border-slate-200 text-slate-700 hover:border-slate-300 bg-white"
-                    }`}
-                  >
-                    {storage}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* DANH SÁCH NÚT MÀU SẮC */}
-          {uniqueColors.length > 0 && (
-            <div className="mb-6">
-              <label className="block text-sm font-semibold text-slate-700 mb-2">Màu sắc:</label>
-              <div className="flex flex-wrap gap-2.5">
-                {uniqueColors.map((color) => (
-                  <button
-                    key={color}
-                    onClick={() => setSelectedColor(color)}
-                    className={`px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all flex items-center gap-2 ${
-                      selectedColor === color
-                        ? "border-red-600 bg-red-50 text-red-600 shadow-sm"
-                        : "border-slate-200 text-slate-700 hover:border-slate-300 bg-white"
-                    }`}
-                  >
-                    {color}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
-
-        {/* NÚT MUA HÀNG */}
-        <div className="flex flex-col gap-3">
-          <button
-            onClick={() => {
-              alert(`Đã chọn mua:\n- Biến thể ID: ${currentVariant?.maBienThe}\n- Màu: ${selectedColor}\n- Dung lượng: ${selectedStorage}`);
-            }}
-            className="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-red-100 transition-all text-lg"
-          >
-            MUA NGAY
-          </button>
-          <button
-            onClick={() => {
-              alert(`Đã thêm mã biến thể ${currentVariant?.maBienThe} vào giỏ hàng!`);
-            }}
-            className="w-full bg-blue-50 hover:bg-blue-100 text-blue-600 font-bold py-3.5 rounded-xl transition-all border border-blue-200"
-          >
-            Thêm vào giỏ hàng
-          </button>
-        </div>
-
-      </div>
-    </div>
-  );
+    );
 }
