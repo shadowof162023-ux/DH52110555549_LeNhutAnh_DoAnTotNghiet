@@ -47,6 +47,22 @@ export default function Sidebar() {
             <span className="ms-3">kho</span>
           </Link>
         </li>
+          <li>
+          <Link
+            to="/promotions"
+            className="flex items-center px-4 py-3 text-slate-700 rounded-xl hover:bg-slate-100 transition-all duration-200 font-medium"
+          >
+            <span className="ms-3">khuyến mãi</span>
+          </Link>
+        </li>
+         <li>
+          <Link
+            to="/order"
+            className="flex items-center px-4 py-3 text-slate-700 rounded-xl hover:bg-slate-100 transition-all duration-200 font-medium"
+          >
+            <span className="ms-3">Đơn hàng</span>
+          </Link>
+        </li>
       </ul>
     </aside>
   );

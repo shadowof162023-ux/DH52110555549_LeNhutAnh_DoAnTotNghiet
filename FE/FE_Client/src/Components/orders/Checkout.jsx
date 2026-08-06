@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
@@ -16,12 +16,29 @@ export default function Checkout() {
     });
 
     const [loading, setLoading] = useState(false);
+    const [promotions, setPromotions] = useState([]); // State lưu danh sách mã giảm giá
 
     // Lấy thông tin giỏ hàng tạm thời từ localStorage
     const cartItems = JSON.parse(localStorage.getItem('cartItems')) || [];
 
     // Lấy mã tài khoản từ localStorage (nếu có hệ thống đăng nhập, mặc định là 1 nếu test)
     const maTaiKhoan = localStorage.getItem('maTaiKhoan') ? Number(localStorage.getItem('maTaiKhoan')) : 1;
+
+    // Gọi API lấy danh sách mã giảm giá khi load trang
+    useEffect(() => {
+        const fetchPromotions = async () => {
+            try {
+                const response = await axios.get('http://localhost:8080/api/promotions');
+                // Lọc các mã chưa hết hạn (so sánh với ngày hiện tại 2026)
+                const today = new Date().toISOString().split('T')[0];
+                const validPromotions = response.data.filter(promo => !promo.ngayKetThuc || promo.ngayKetThuc >= today);
+                setPromotions(validPromotions);
+            } catch (error) {
+                console.error("Lỗi tải danh sách mã giảm giá:", error);
+            }
+        };
+        fetchPromotions();
+    }, []);
 
     // Tính tổng tiền tạm tính
     const tongTienTamTinh = cartItems.reduce((acc, item) => acc + (item.giaBan * item.soLuong), 0);
@@ -52,7 +69,7 @@ export default function Checkout() {
                     soLuong: item.soLuong
                 }))
             };
-
+console.log("Payload gửi đi:", payload);
             const response = await axios.post('http://localhost:8080/api/orders/checkout', payload);
             const data = response.data;
 
@@ -131,16 +148,22 @@ export default function Checkout() {
                         />
                     </div>
 
+                    {/* Chọn mã giảm giá từ danh sách API */}
                     <div>
-                        <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Mã giảm giá</label>
-                        <input 
-                            type="text" 
+                        <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Chọn mã giảm giá</label>
+                        <select 
                             name="maGiamGia" 
                             value={formData.maGiamGia} 
                             onChange={handleChange}
-                            placeholder="Nhập mã giảm giá (nếu có)..."
-                            className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-red-600 text-sm"
-                        />
+                            className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-red-600 text-sm bg-white"
+                        >
+                            <option value="">-- Không sử dụng mã giảm giá --</option>
+                            {promotions.map((promo) => (
+                                <option key={promo.maKhuyenMai} value={promo.maGiamGia}>
+                                    {promo.tenChuongTrinh} - Mã: {promo.maGiamGia} (Giảm {promo.phanTramGiam * 100}%)
+                                </option>
+                            ))}
+                        </select>
                     </div>
                 </div>
 

@@ -1,9 +1,11 @@
 package com.example.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List; // Thêm import này
 
 @Entity
 @Table(name = "orders")
@@ -17,7 +19,6 @@ public class Order {
     @Column(name = "ma_tai_khoan", nullable = true)
     private Integer maTaiKhoan;
 
-    // Các trường mới cho khách vãng lai (hoặc dùng chung)
     @Column(name = "ho_ten", length = 150)
     private String hoTen;
 
@@ -27,7 +28,7 @@ public class Order {
     @Column(name = "ghi_chu", columnDefinition = "TEXT")
     private String ghiChu;
 
-    @Column(name = "ma_khuyenMai") // tùy theo cột trong db của bạn
+    @Column(name = "ma_khuyenMai")
     private Integer maKhuyenMai;
 
     @Column(name = "ngay_dat_hang")
@@ -41,4 +42,12 @@ public class Order {
 
     @Column(name = "dia_chi_giao_hang", columnDefinition = "TEXT")
     private String diaChiGiaoHang;
+
+    @Column(name = "phuong_thuc_thanh_toan", length = 50)
+    private String phuongThucThanhToan;
+
+    // 👇 BỔ SUNG THÊM QUAN HỆ NÀY ĐỂ KHỚP VỚI CÂU QUERY TRONG REPOSITORY
+    @JsonManagedReference
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<OrderDetail> chiTietDonHangs;
 }

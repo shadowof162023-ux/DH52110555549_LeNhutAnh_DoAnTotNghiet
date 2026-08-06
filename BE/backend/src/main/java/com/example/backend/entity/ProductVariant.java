@@ -11,6 +11,8 @@ import java.util.List;
 @Data
 public class ProductVariant {
 
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ma_bien_the")

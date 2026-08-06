@@ -38,13 +38,13 @@ export default function OrderHistory() {
                     Bạn chưa có đơn hàng nào.
                 </div>
             ) : (
-                <div className="space-y-4">
+                <div className="space-y-6">
                     {orders.map((order) => {
-                        // Lấy linh hoạt tên trường dữ liệu từ backend trả về để tránh bị undefined (N/A)
                         const ngayDatValue = order.ngayDatHang || order.ngayDat || order.ngayTao;
 
                         return (
                             <div key={order.maDonHang || order.id} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                                {/* Header đơn hàng */}
                                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b pb-4 gap-2">
                                     <div>
                                         <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Mã đơn hàng:</span>
@@ -58,6 +58,7 @@ export default function OrderHistory() {
                                     </span>
                                 </div>
 
+                                {/* Thông tin giao hàng */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-600">
                                     <div>
                                         <p><strong className="text-slate-700">Người nhận:</strong> {order.hoTen}</p>
@@ -69,6 +70,26 @@ export default function OrderHistory() {
                                     </div>
                                 </div>
 
+                                {/* Danh sách sản phẩm trong đơn */}
+                                <div className="border-t pt-4 space-y-3">
+                                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Chi tiết sản phẩm:</h4>
+                                    {order.chiTietDonHangs && order.chiTietDonHangs.map((item) => (
+                                        <div key={item.maChiTietDonHang} className="flex justify-between items-center bg-slate-50 p-3 rounded-xl text-sm">
+                                            <div>
+                                                <p className="font-semibold text-slate-800">
+                                                    {item.productVariant?.product?.tenSanPhan || "Sản phẩm"} 
+                                                    {item.productVariant?.mauSac ? ` - Màu: ${item.productVariant.mauSac}` : ""}
+                                                </p>
+                                                <p className="text-xs text-slate-500">Số lượng: {item.soLuong}</p>
+                                            </div>
+                                            <span className="font-bold text-slate-700">
+                                                {Number(item.giaTaiThoidiemMua || 0).toLocaleString("vi-VN")} đ
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                {/* Tổng tiền */}
                                 <div className="border-t pt-4 flex justify-between items-center">
                                     <span className="text-sm font-semibold text-slate-600">Tổng thanh toán:</span>
                                     <span className="text-lg font-extrabold text-red-600">

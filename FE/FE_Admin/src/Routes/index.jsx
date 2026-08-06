@@ -9,6 +9,10 @@ import IndexProductVariant from "../Components/Product-Variants/IndexProductVari
 import AddProductVariant from "../Components/Product-Variants/AddProductVariant";
 import EditProductVariant from "../Components/Product-Variants/EditProductVariant";
 import IndexInventory from "../Components/inventory/IndexInventory";
+import IndexPromotion from "../Components/Promotions/IndexPromotion";
+import ListOder from "../Components/Order/ListOder";
+import Orderdetails from "../Components/Order/Orderdetails";
+
 export const publicRoute = [
   { path: "/", component: IndexHome },
 
@@ -29,4 +33,19 @@ export const publicRoute = [
 
   // --- Kho hàng ---
   { path: "/inventory", component: IndexInventory },
+
+  {
+    path: "/promotions",
+    component: IndexPromotion 
+  },
+  
+  // --- Đơn hàng ---
+  {
+    path: "/order", // Đã sửa lại chuẩn chính tả từ /oder thành /order
+    component: ListOder 
+  },
+  {
+    path: "/order/:id", // Thêm route xem chi tiết đơn hàng theo mã (ID)
+    component: Orderdetails
+  }
 ];
